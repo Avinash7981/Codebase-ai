@@ -35,6 +35,7 @@ export default function CodeViewer({ code, language, highlightLines, filePath }:
       )}
       <div className="flex-1 relative">
         <Editor
+          key={filePath + "-" + highlightLines?.[0]}
           height="100%"
           language={getLang(language)}
           theme="vs-dark"
@@ -45,26 +46,8 @@ export default function CodeViewer({ code, language, highlightLines, filePath }:
             scrollBeyondLastLine: false,
             fontSize: 13,
             padding: { top: 16, bottom: 16 },
-            lineNumbers: "on",
+            lineNumbers: (n) => String((highlightLines?.[0] ?? 1) + n - 1),
             renderLineHighlight: "all",
-          }}
-          onMount={(editor, monaco) => {
-            if (highlightLines) {
-              const [start, end] = highlightLines;
-              editor.revealLineInCenter(start);
-              
-              // We could use decorations to highlight the specific line range
-              editor.createDecorationsCollection([
-                {
-                  range: new monaco.Range(start, 1, end, 1),
-                  options: {
-                    isWholeLine: true,
-                    className: "bg-blue-500/20",
-                    marginClassName: "bg-blue-500/50",
-                  }
-                }
-              ]);
-            }
           }}
         />
       </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [repoUrl, setRepoUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,12 +59,12 @@ export default function Home() {
           
           <form onSubmit={handleAnalyze} className="max-w-xl mx-auto flex flex-col gap-4 mt-12">
             <input
-              type="text"
+              type="url" aria-label="Public GitHub repository"
               placeholder="https://github.com/username/repository"
               value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
+              onChange={(e) => setRepoUrl(e.target.value.trim())}
               className="w-full px-4 py-3 rounded-lg bg-zinc-900 border border-zinc-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-              disabled={isLoading}
+              disabled={!ready || isLoading}
             />
             {error && <p className="text-red-400 text-sm text-left">{error}</p>}
             

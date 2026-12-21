@@ -16,7 +16,12 @@ function DashboardContent() {
   const [selectedSource, setSelectedSource] = useState<any>(null);
   
   useEffect(() => {
-    // Poll for status
+    if (!repoId) return;
+    let failures = 0;
+    const failed = (message: string) => {
+      clearInterval(interval);
+      setStatus({status: "failed", message});
+    };
     const interval = setInterval(async () => {
       if (!repoId) return;
       try {
@@ -27,7 +32,10 @@ function DashboardContent() {
             "Cache-Control": "no-cache"
           }
         });
+        if (res.status === 404) return failed("This index has expired. Analyze the repository again.");
+        if (!res.ok) throw new Error("Index unavailable");
         if (res.ok) {
+          failures = 0;
           const data = await res.json();
           setStatus(data);
           if (data.status === "completed" || data.status === "failed") {
@@ -35,7 +43,7 @@ function DashboardContent() {
           }
         }
       } catch (e) {
-        console.error(e);
+        if (++failures >= 4) failed("Could not load this index. Retry when the service is available.");
       }
     }, 2000);
     
@@ -70,7 +78,7 @@ function DashboardContent() {
       
       setChat(prev => [...prev, { 
         role: "assistant", 
-        content: data.answer || "No answer returned.",
+        content: data.answer || data.detail || "No answer returned.",
         sources: data.sources 
       }]);
     } catch (e: any) {
@@ -82,6 +90,12 @@ function DashboardContent() {
     }
   };
 
+  if (!repoId || status?.status === "failed") {
+    return <main className="min-h-screen grid place-content-center bg-zinc-950 text-white p-8">
+      <p role="alert">{status?.message || "No repository selected."}</p>
+      <a className="mt-5 text-blue-400 underline" href="/">Analyze a repository</a>
+    </main>;
+  }
   if (!status) {
     return <div className="flex h-screen items-center justify-center bg-zinc-950 text-white">Loading dashboard...</div>;
   }
@@ -128,11 +142,6 @@ function DashboardContent() {
             </div>
           </div>
           
-          {status.status === "failed" && (
-            <div className="mt-6 p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm">
-              Error: {status.message}
-            </div>
-          )}
         </div>
       </div>
     );
@@ -257,13 +266,13 @@ function DashboardContent() {
               <div className="grid grid-cols-2 gap-4 mt-8 w-full max-w-lg text-left">
                 <div className="bg-zinc-950/50 p-4 rounded-xl border border-zinc-800">
                   <Database className="w-5 h-5 text-indigo-400 mb-2" />
-                  <div className="text-sm font-medium text-zinc-300">Semantic Search</div>
-                  <div className="text-xs text-zinc-500 mt-1">Powered by local BGE embeddings</div>
+                  <div className="text-sm font-medium text-zinc-300">Hybrid search</div>
+                  <div className="text-xs text-zinc-500 mt-1">Text, symbol and vector ranking</div>
                 </div>
                 <div className="bg-zinc-950/50 p-4 rounded-xl border border-zinc-800">
                   <Code className="w-5 h-5 text-emerald-400 mb-2" />
-                  <div className="text-sm font-medium text-zinc-300">Tree-sitter</div>
-                  <div className="text-xs text-zinc-500 mt-1">AST-based chunking & parsing</div>
+                  <div className="text-sm font-medium text-zinc-300">Source excerpts</div>
+                  <div className="text-xs text-zinc-500 mt-1">File names and source line ranges</div>
                 </div>
               </div>
             </div>

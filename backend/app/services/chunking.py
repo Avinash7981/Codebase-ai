@@ -23,10 +23,12 @@ class ChunkingService:
                 current_chunk_lines = []
                 current_size = 0
                 
+                start = symbol["start_line"]
                 for line in lines:
                     if current_size + len(line) > self.max_chunk_size and current_chunk_lines:
                         chunk_text = "\n".join(current_chunk_lines)
-                        chunks.append(self._create_chunk_dict(symbol, repo_id, chunk_text))
+                        chunks.append(self._create_chunk_dict({**symbol, "start_line": start, "end_line": start + len(current_chunk_lines) - 1}, repo_id, chunk_text))
+                        start += len(current_chunk_lines)
                         current_chunk_lines = []
                         current_size = 0
                         
@@ -35,7 +37,7 @@ class ChunkingService:
                     
                 if current_chunk_lines:
                     chunk_text = "\n".join(current_chunk_lines)
-                    chunks.append(self._create_chunk_dict(symbol, repo_id, chunk_text))
+                    chunks.append(self._create_chunk_dict({**symbol, "start_line": start, "end_line": start + len(current_chunk_lines) - 1}, repo_id, chunk_text))
                     
         return chunks
         
