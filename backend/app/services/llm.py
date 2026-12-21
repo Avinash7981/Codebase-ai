@@ -3,6 +3,7 @@ from typing import List, Dict, Any
 import json
 import urllib.request
 import urllib.error
+import logging
 import time
 
 class LLMService:
@@ -23,8 +24,8 @@ class LLMService:
                 base_url=self.base_url if self.base_url else None
             )
 
-    def _call_gemini(self, system_prompt: str, user_prompt: str) -> str:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.gemini_api_key}"
+    def _call_gemini(self, system_prompt: str, user_prompt: str, model: str) -> str:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         data = {
             "contents": [{"parts": [{"text": system_prompt + "\n\n" + user_prompt}]}],
             "generationConfig": {"temperature": 0.1}
@@ -32,11 +33,12 @@ class LLMService:
         req = urllib.request.Request(
             url,
             data=json.dumps(data).encode("utf-8"),
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.gemini_api_key}
         )
         with urllib.request.urlopen(req, timeout=35) as response:
             result = json.loads(response.read().decode("utf-8"))
-            return result["candidates"][0]["content"]["parts"][0]["text"]
+            parts = result["candidates"][0]["content"]["parts"]
+            return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
 
     def _call_openai(self, system_prompt: str, user_prompt: str) -> str:
         if not self.openai_client:
@@ -77,38 +79,29 @@ Rules:
         user_prompt = f"Context:\n{context_str}\n\nQuestion:\n{question}"
         
         answer_text = ""
-        try:
-            if self.provider == "gemini":
+        if self.provider == "gemini":
+            alternate = "gemini-3.5-flash-lite" if self.model == "gemini-3.1-flash-lite" else "gemini-3.1-flash-lite"
+            for model in (self.model, alternate):
                 try:
-                    answer_text = self._call_gemini(system_prompt, user_prompt)
-                except urllib.error.HTTPError as e:
-                    # 429 Too Many Requests, 503 Service Unavailable, etc.
-                    if e.code in [429, 503, 500]:
-                        time.sleep(2)
-                        try:
-                            answer_text = self._call_gemini(system_prompt, user_prompt)
-                        except Exception:
-                            # Fallback to OpenAI if Gemini fails again
-                            if self.openai_client:
-                                try:
-                                    answer_text = self._call_openai(system_prompt, user_prompt)
-                                except Exception:
-                                    answer_text = "Error: No funded provider is available. Both Gemini and OpenAI fallbacks failed."
-                            else:
-                                answer_text = "Error: No funded provider is available. Gemini failed and OpenAI fallback is not configured."
-                    else:
-                        answer_text = f"Error generating answer with Gemini: {e.code} - {e.read().decode('utf-8')}"
-                except Exception as e:
-                    answer_text = f"Error generating answer with Gemini: {str(e)}"
-            else:
-                try:
-                    answer_text = self._call_openai(system_prompt, user_prompt)
-                except Exception as e:
-                    answer_text = f"Error generating answer with OpenAI: {str(e)}"
-        except Exception as e:
-            answer_text = f"Error generating answer: {str(e)}"
-            
-        if not answer_text.strip() or answer_text.startswith("Error"):
+                    answer_text = self._call_gemini(system_prompt, user_prompt, model)
+                    if answer_text:
+                        break
+                except urllib.error.HTTPError as exc:
+                    logging.warning("Gemini model %s returned HTTP %d", model, exc.code)
+                    if exc.code not in (404, 429, 500, 502, 503, 504):
+                        break
+                except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+                    logging.warning("Gemini response failure: %s", type(exc).__name__)
+                if model == self.model:
+                    time.sleep(1)
+
+        if not answer_text and self.openai_client:
+            try:
+                answer_text = self._call_openai(system_prompt, user_prompt)
+            except Exception as exc:
+                logging.warning("OpenAI response failure: %s", type(exc).__name__)
+
+        if not answer_text:
             answer_text = ("AI generation is temporarily unavailable. "
                            "Use the retrieved source excerpts below to inspect the code.")
 
