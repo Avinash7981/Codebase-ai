@@ -97,23 +97,22 @@ def process_repository(repo_id: str, url: str):
 
 @router.post("/repositories")
 def ingest_repository(req: IngestRequest, background_tasks: BackgroundTasks):
-    if not req.repository_url.startswith("local://") and not ingestion_service.is_valid_github_url(req.repository_url):
+    if not ingestion_service.is_valid_github_url(req.repository_url):
         raise HTTPException(status_code=400, detail="Invalid GitHub URL format")
         
-    if not req.repository_url.startswith("local://"):
-        import urllib.request
-        from urllib.error import HTTPError, URLError
-        try:
-            # Check if repo exists
-            req_check = urllib.request.Request(req.repository_url, method="HEAD")
-            urllib.request.urlopen(req_check, timeout=5)
-        except HTTPError as e:
-            if e.code == 404:
-                raise HTTPException(status_code=400, detail="GitHub repository not found or is private")
-            raise HTTPException(status_code=400, detail=f"GitHub validation failed: {e.reason}")
-        except URLError as e:
-            raise HTTPException(status_code=400, detail="Could not connect to GitHub to validate URL")
-        
+    import urllib.request
+    from urllib.error import HTTPError, URLError
+    try:
+        # Check if repo exists
+        req_check = urllib.request.Request(req.repository_url, method="HEAD")
+        urllib.request.urlopen(req_check, timeout=5)
+    except HTTPError as e:
+        if e.code == 404:
+            raise HTTPException(status_code=400, detail="GitHub repository not found or is private")
+        raise HTTPException(status_code=400, detail=f"GitHub validation failed: {e.reason}")
+    except URLError as e:
+        raise HTTPException(status_code=400, detail="Could not connect to GitHub to validate URL")
+
     repo = create_repo(req.repository_url)
     
     background_tasks.add_task(process_repository, repo.id, req.repository_url)

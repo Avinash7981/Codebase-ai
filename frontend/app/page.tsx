@@ -11,8 +11,8 @@ export default function Home() {
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!repoUrl.includes("github.com") && !repoUrl.startsWith("local://")) {
-      setError("Please enter a valid GitHub repository URL or local path.");
+    if (!/^https:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(repoUrl)) {
+      setError("Please enter a valid public HTTPS GitHub repository URL.");
       return;
     }
     setError("");

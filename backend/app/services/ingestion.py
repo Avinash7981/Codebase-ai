@@ -10,18 +10,15 @@ class IngestionService:
 
     def is_valid_github_url(self, url: str) -> bool:
         parsed = urlparse(url)
-        if parsed.netloc not in ["github.com", "www.github.com"]:
+        if parsed.scheme != "https" or parsed.netloc not in ["github.com", "www.github.com"]:
             return False
         parts = parsed.path.strip("/").split("/")
-        if len(parts) < 2:
+        if len(parts) != 2 or any(part in {"", ".", ".."} for part in parts):
             return False
         return True
 
     def clone_repository(self, url: str, repo_id: str) -> str:
         """Clones the repository and returns the path to the cloned directory."""
-        if url.startswith("local://"):
-            return url.replace("local://", "")
-            
         if not self.is_valid_github_url(url):
             raise ValueError(f"Invalid GitHub URL: {url}")
         
