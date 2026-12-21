@@ -2,7 +2,6 @@ import os
 import shutil
 import tempfile
 from urllib.parse import urlparse
-from git import Repo
 
 class IngestionService:
     def __init__(self, workspace_dir: str = "/tmp/codebase_ai_workspace"):
@@ -30,6 +29,7 @@ class IngestionService:
         if os.path.exists(target_dir):
             shutil.rmtree(target_dir)
         
+        from git import Repo
         Repo.clone_from(url, target_dir, depth=1)
         return target_dir
 
@@ -38,7 +38,7 @@ class IngestionService:
         relevant_files = []
         ignore_dirs = {".git", "node_modules", "venv", "dist", "build", "coverage", "__pycache__"}
         valid_extensions = {
-            ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".c", ".cpp", ".h", ".hpp", ".go",
+            ".html", ".md", ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".c", ".cpp", ".h", ".hpp", ".go",
             ".json", ".txt", ".toml", ".xml", ".mod", ".example"
         }
         valid_files = {
@@ -53,6 +53,8 @@ class IngestionService:
                 ext = os.path.splitext(file)[1].lower()
                 is_valid_ext = ext in valid_extensions
                 is_valid_file = file.lower() in valid_files
+                if os.path.islink(os.path.join(root, file)):
+                    continue
                 if is_valid_ext or is_valid_file:
                     rel_path = os.path.relpath(os.path.join(root, file), repo_path)
                     relevant_files.append(rel_path)

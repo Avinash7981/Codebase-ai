@@ -63,6 +63,9 @@ def process_repository(repo_id: str, url: str):
             if idx % 5 == 0:
                 repo.save()
 
+        if not all_chunks:
+            raise ValueError("No supported source code or documentation found.")
+
         repo.status = "embedding"
         repo.progress = 70
         repo.chunks_created = len(all_chunks)

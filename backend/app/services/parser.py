@@ -45,6 +45,25 @@ class CodeParser:
         with open(full_path, 'r', encoding='utf-8') as f:
             source_code = f.read()
             
+        if ext in {".html", ".md"} or (
+            ext in {".js", ".jsx", ".ts", ".tsx"} and
+            (self.is_fallback or self.ext_to_lang[ext] not in self.parsers)
+        ):
+            # Keep source locations even without a syntax parser.
+            blocks = []
+            lines = source_code.splitlines()
+            for start in range(0, len(lines), 25):
+                block = lines[start:start + 25]
+                text = "\n".join(block)
+                if text.strip():
+                    blocks.append({
+                        "symbol_name": os.path.basename(file_path),
+                        "symbol_type": "section", "parent_symbol": None,
+                        "start_line": start + 1, "end_line": start + len(block),
+                        "source_code": text, "file_path": file_path, "language": ext[1:]
+                    })
+            return blocks
+
         if self.is_fallback:
             return self._regex_extract(source_code, file_path, ext)
             

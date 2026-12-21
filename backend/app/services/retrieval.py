@@ -38,6 +38,10 @@ class RetrievalService:
             # Hybrid score with high weight on symbol matches
             hybrid_score = (0.1 * sim_score) + (1.0 * keyword_score) + (0.5 * structural_score) + symbol_score + exact_match_score
             
+            if query_words & {"overview", "project", "purpose", "repository"}:
+                if "<title>" in source_code or chunk["file_path"].lower() == "readme.md" and chunk["start_line"] == 1:
+                    hybrid_score += 1.5
+
             scored_results.append((hybrid_score, chunk))
             
         scored_results.sort(key=lambda x: x[0], reverse=True)
