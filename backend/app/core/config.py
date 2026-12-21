@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "gemini"
     LLM_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
-    # gemini-2.0-flash is the stable free-tier model
-    LLM_MODEL: str = "gemini-2.0-flash"
+    # Model used for new installations.
+    LLM_MODEL: str = "gemini-3.1-flash-lite"
     LLM_API_BASE: Optional[str] = None
     
     class Config:

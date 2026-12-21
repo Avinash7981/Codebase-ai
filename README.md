@@ -1,112 +1,41 @@
-UPDATE README.md — FINAL HACKATHON VERSION
+# Codebase AI
 
-Replace the current README.md with a polished, professional, complete README for Codebase AI.
+[Open Codebase AI](https://codebase-ai-1.onrender.com)
 
-IMPORTANT:
-- Do not change application code.
-- Do not change functionality.
-- Only update README.md.
-- Include the live demo link prominently.
-- Make the README suitable for hackathon judges.
-- Clearly explain the problem, solution, architecture, workflow, tech stack, setup, API flow, features, security, limitations, and future scope.
-- Do not claim features that are not implemented.
-- Current deployed demo uses Gemini for LLM generation.
-- Keep the documentation technically accurate.
+Explore a public GitHub repository by asking questions about its source. The dashboard pairs answers with retrieved file excerpts so you can check the evidence yourself.
 
-LIVE DEMO:
-https://codebase-ai-1.onrender.com
+## Try it
 
-GITHUB:
-https://github.com/Avinash7981/Codebase-ai
+1. Paste `https://github.com/Avinash7981/ai-project` and select **Analyze Repository**.
+2. Wait until indexing completes.
+3. Ask “How does the app calculate monthly expenses?” Select a source to inspect its code.
 
-Use the following README content:
+## Architecture
 
-# 🚀 Codebase AI
+FastAPI clones the public repository with GitPython, filters files and splits supported code and documentation into chunks. A local SQLite index stores chunks and vectors. Retrieval combines text, symbol and vector scores. The selected excerpts and question go to Gemini by default. Next.js exports a static frontend served by FastAPI.
 
-> **Understand any unfamiliar codebase using AI — with answers grounded in the actual source code.**
+The standard installation uses a lightweight parser and deterministic fallback vectors. These provide limited semantic matching. Results can omit relevant files. Source links show the retrieved context and do not prove every generated claim.
 
-[🚀 Live Demo](https://codebase-ai-1.onrender.com) • [💻 GitHub](https://github.com/Avinash7981/Codebase-ai)
+## Run locally
 
----
+Use Git, Python 3.11 and Node.js 20. Set `GEMINI_API_KEY` in your shell or an untracked backend environment file. Set `LLM_MODEL` to a Gemini model available to your account if needed.
 
-## 📌 Problem Statement
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+(cd frontend && npm ci && npm run build)
+PORT=8000 bash start.sh
+```
 
-Understanding an unfamiliar codebase is one of the biggest challenges for developers.
+Open [localhost](http://localhost:8000/). The API exposes interactive documentation at `/docs`.
 
-When joining an existing project, developers often spend hours:
+| Request | Purpose |
+| --- | --- |
+| POST /api/repositories | Start indexing with a repository_url |
+| GET /api/repositories/{id}/status | Read progress and chunk counts |
+| POST /api/repositories/{id}/query | Submit a question and retrieve an answer with sources |
 
-- Searching through hundreds of files
-- Finding where a feature is implemented
-- Understanding relationships between classes and functions
-- Tracing how requests flow through the application
-- Understanding unfamiliar modules
-- Identifying the exact code responsible for a behavior
+## Demo limits
 
-Traditional keyword search is not enough because developers ask questions in natural language such as:
-
-> "Where is authentication handled?"
-
-> "How does login work?"
-
-> "Where is this API request processed?"
-
-> "What happens when a new session is created?"
-
-The challenge is not simply finding text.
-
-The challenge is **understanding the codebase.**
-
----
-
-# 💡 Proposed Solution
-
-## Codebase AI
-
-Codebase AI is an AI-powered codebase intelligence platform that allows developers to connect a GitHub repository and ask natural-language questions about its implementation.
-
-Instead of generating generic answers, Codebase AI retrieves relevant source code from the repository and uses that context to generate grounded answers.
-
-Every answer can be connected back to:
-
-- File
-- Symbol
-- Function/Class
-- Line range
-- Actual source code
-
-### Core Principle
-
-> **Find → Understand → Prove**
-
-Codebase AI doesn't just tell developers what the code does.
-
-It shows them **where the answer came from.**
-
----
-
-# 🎯 Key Features
-
-### 🔗 GitHub Repository Ingestion
-
-Connect a GitHub repository and automatically analyze its source code.
-
-The system:
-
-1. Clones the repository
-2. Filters irrelevant files
-3. Parses source code
-4. Extracts meaningful symbols
-5. Creates semantic chunks
-6. Generates embeddings
-7. Stores searchable representations
-
----
-
-### 🧠 Semantic Code Search
-
-Developers can ask questions using natural language.
-
-Example:
-
-```text
-Where is authentication handled?
+Use small, public repositories only. Never submit credentials or confidential code. The hosted service accepts HTTPS GitHub repository links. Indexes can disappear after a redeploy. Model availability and provider quotas can affect response times and answers.

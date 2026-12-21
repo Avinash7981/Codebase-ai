@@ -8,7 +8,10 @@ import time
 class LLMService:
     def __init__(self, provider: str, gemini_api_key: str, openai_api_key: str, model: str, base_url: str = None):
         self.provider = provider
-        self.model = model
+        # Older deployments may still have the retired Gemini default pinned.
+        self.model = ("gemini-3.1-flash-lite"
+                      if provider == "gemini" and model == "gemini-2.0-flash"
+                      else model)
         self.gemini_api_key = gemini_api_key
         self.openai_api_key = openai_api_key
         self.base_url = base_url
@@ -31,7 +34,7 @@ class LLMService:
             data=json.dumps(data).encode("utf-8"),
             headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=35) as response:
             result = json.loads(response.read().decode("utf-8"))
             return result["candidates"][0]["content"]["parts"][0]["text"]
 
@@ -105,6 +108,10 @@ Rules:
         except Exception as e:
             answer_text = f"Error generating answer: {str(e)}"
             
+        if not answer_text.strip() or answer_text.startswith("Error"):
+            answer_text = ("AI generation is temporarily unavailable. "
+                           "Use the retrieved source excerpts below to inspect the code.")
+
         # Compile sources used based on the chunks provided to the LLM
         sources = []
         for chunk in context_chunks:
