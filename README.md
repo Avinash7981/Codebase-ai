@@ -4,6 +4,22 @@
 
 Explore a public GitHub repository by asking questions about its source. The dashboard pairs answers with retrieved file excerpts so you can check the evidence yourself.
 
+## Technology stack
+
+| Layer | Technology | Role |
+| --- | --- | --- |
+| Dashboard | Next.js 14, React 18, TypeScript and Tailwind CSS 3 | Build a static interface served alongside the API |
+| Source viewer | Monaco Editor | Open retrieved files at the cited lines |
+| API | FastAPI, Uvicorn and Pydantic | Validate requests and expose progress and query routes |
+| Index | GitPython and SQLite | Read a checkout and store searchable excerpts |
+| Generation | Gemini with Flash-Lite fallback, optional OpenAI | Turn selected excerpts into a response |
+
+## How it works
+
+Start with [the backend services](backend/app/services). The ingestion service selects files, then the parser locates Python definitions or uses simpler sections for formats such as HTML and JavaScript. The chunker keeps original line offsets when splitting long sections. The default setup does not require Tree-sitter or a downloaded embedding model.
+
+The retrieval service selects relevant excerpts for the model. The [dashboard](frontend/app/dashboard/page.tsx) uses their paths and line numbers to open the source viewer. Read the surrounding function before relying on an answer, especially when the relevant code spans several files.
+
 ## Try it
 
 1. Paste `https://github.com/Avinash7981/ai-project` and select **Analyze Repository**.
@@ -39,3 +55,7 @@ Open [localhost](http://localhost:8000/). The API exposes interactive documentat
 ## Demo limits
 
 Use small, public repositories only. Never submit credentials or confidential code. The hosted service accepts HTTPS GitHub repository links. Indexes can disappear after a redeploy. Model availability and provider quotas can affect response times and answers.
+
+## Checks and troubleshooting
+
+After indexing the example, ask for the title in `ai.html`. Open the citation and check that the displayed range contains the title. If the dashboard reports a missing index, return home and analyze the repository again. If indexing completes but answers fail, check the model name, server key and provider quota. Rebuild the frontend after client changes because the server serves exported files.
