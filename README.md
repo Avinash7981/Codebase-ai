@@ -2,7 +2,11 @@
 
 [Open Codebase AI](https://codebase-ai-1.onrender.com)
 
-Explore a public GitHub repository by asking questions about its source. The dashboard pairs answers with retrieved file excerpts so you can check the evidence yourself.
+Ask a question about a public GitHub repository and open the source lines behind the answer.
+
+![Codebase AI — The answer explains how Student Finance Manager calculates savings, alongside its JavaScript source.](docs/screenshots/codebase-ai.png)
+
+*The answer explains how Student Finance Manager calculates savings, alongside its JavaScript source.*
 
 ## Technology stack
 
